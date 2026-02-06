@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browser Note Taker - Web Replay</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .toolbar {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    
+    .toolbar h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-right: 20px;
+    }
+    
+    .toolbar select {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      font-size: 14px;
+      min-width: 200px;
+      background: #fff;
+      cursor: pointer;
+    }
+    
+    .toolbar button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .toolbar button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    
+    .toolbar button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .btn-load {
+      background: #4299e1;
+      color: #fff;
+    }
+    
+    .btn-load:hover:not(:disabled) {
+      background: #3182ce;
+    }
+    
+    .btn-nav {
+      background: #718096;
+      color: #fff;
+    }
+    
+    .btn-nav:hover:not(:disabled) {
+      background: #4a5568;
+    }
+    
+    .btn-next {
+      background: #48bb78;
+      color: #fff;
+    }
+    
+    .btn-next:hover:not(:disabled) {
+      background: #38a169;
+    }
+    
+    .counter {
+      background: rgba(255,255,255,0.1);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .activity-info {
+      background: rgba(255,255,255,0.1);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      max-width: 400px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .activity-info .url {
+      color: #90cdf4;
+    }
+    
+    .activity-info .text {
+      color: #9ae6b4;
+      font-style: italic;
+    }
+    
+    .status {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+    }
+    
+    .status.success {
+      background: #c6f6d5;
+      color: #22543d;
+      display: block;
+    }
+    
+    .status.error {
+      background: #fed7d7;
+      color: #c53030;
+      display: block;
+    }
+    
+    .status.info {
+      background: #bee3f8;
+      color: #2c5282;
+      display: block;
+    }
+    
+    .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      overflow: auto;
+    }
+    
+    .activity-card {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    
+    .activity-card h2 {
+      color: #2d3748;
+      margin-bottom: 20px;
+      font-size: 20px;
+    }
+    
+    .activity-card .field {
+      margin-bottom: 16px;
+    }
+    
+    .activity-card .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #718096;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    
+    .activity-card .field-value {
+      font-size: 14px;
+      color: #2d3748;
+      word-break: break-all;
+    }
+    
+    .activity-card .field-value.url {
+      color: #4299e1;
+    }
+    
+    .activity-card .field-value.text {
+      background: #f7fafc;
+      padding: 12px;
+      border-radius: 6px;
+      border-left: 3px solid #48bb78;
+      font-style: italic;
+      white-space: pre-wrap;
+    }
+    
+    .activity-card .open-btn {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 12px 24px;
+      background: #48bb78;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .activity-card .open-btn:hover {
+      background: #38a169;
+      transform: translateY(-1px);
+    }
+    
+    .empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .empty-state .message {
+      text-align: center;
+      padding: 40px;
+    }
+    
+    .empty-state .message h2 {
+      color: #2d3748;
+      margin-bottom: 12px;
+    }
+    
+    .empty-state .message p {
+      color: #718096;
+    }
+    
+    .mode-toggle {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.1);
+      padding: 4px;
+      border-radius: 6px;
+    }
+    
+    .mode-toggle button {
+      padding: 6px 12px;
+      font-size: 12px;
+      background: transparent;
+      color: rgba(255,255,255,0.7);
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    .mode-toggle button.active {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    
+    .iframe-container {
+      flex: 1;
+      position: relative;
+      background: #fff;
+      display: none;
+    }
+    
+    .iframe-container.visible {
+      display: block;
+    }
+    
+    .iframe-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    
+    /* Keyboard shortcuts hint */
+    .shortcuts {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      margin-left: auto;
+    }
+    
+    .shortcuts kbd {
+      background: rgba(255,255,255,0.2);
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin: 0 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h1>📼 Web Replay</h1>
+    
+    <select id="sessionSelect">
+      <option value="">-- Select Session --</option>
+    </select>
+    
+    <button class="btn-load" id="loadBtn">📥 Load</button>
+    <button class="btn-nav" id="prevBtn" disabled>⏮ Prev</button>
+    <button class="btn-next" id="nextBtn" disabled>⏭ Next</button>
+    
+    <div class="counter">
+      <span id="currentIndex">0</span> / <span id="totalCount">0</span>
+    </div>
+    
+    <div class="activity-info" id="activityInfo" style="display: none;">
+      <span class="text" id="activityText"></span>
+    </div>
+    
+    <div class="status" id="statusBox"></div>
+    
+    <div class="mode-toggle">
+      <button id="modeCard" class="active" title="Show activity details">📋 Card</button>
+      <button id="modeIframe" title="Try to load in iframe (same-origin only)">🖼 Iframe</button>
+    </div>
+    
+    <div class="shortcuts">
+      <kbd>←</kbd> Prev <kbd>→</kbd> Next <kbd>L</kbd> Load <kbd>O</kbd> Open
+    </div>
+  </div>
+  
+  <div class="content-area" id="contentArea">
+    <div class="empty-state" id="emptyState">
+      <div class="message">
+        <h2>🎬 Ready to Replay</h2>
+        <p>Select a session and click Load to begin</p>
+      </div>
+    </div>
+    
+    <div class="activity-card" id="activityCard" style="display: none;">
+      <h2>📍 Activity <span id="cardIndex">1</span> of <span id="cardTotal">1</span></h2>
+      
+      <div class="field">
+        <div class="field-label">URL</div>
+        <div class="field-value url" id="cardUrl">-</div>
+      </div>
+      
+      <div class="field">
+        <div class="field-label">Selected Text</div>
+        <div class="field-value text" id="cardText">-</div>
+      </div>
+      
+      <div class="field">
+        <div class="field-label">Timestamp</div>
+        <div class="field-value" id="cardTimestamp">-</div>
+      </div>
+      
+      <div class="field">
+        <div class="field-label">Scroll Position</div>
+        <div class="field-value" id="cardScroll">-</div>
+      </div>
+      
+      <button class="open-btn" id="openInTabBtn">🔗 Open in New Tab & Highlight</button>
+      <p style="margin-top: 8px; font-size: 12px; color: #718096;">
+        Opens the URL in a new tab. If the Chrome extension is installed, it will highlight the text.
+      </p>
+    </div>
+  </div>
+  
+  <div class="iframe-container" id="iframeContainer">
+    <iframe id="contentFrame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+  </div>
+
+  <script>
+    // State
+    let activities = [];
+    let currentIndex = -1; // -1 means not started
+    let viewMode = 'card'; // 'card' or 'iframe'
+    
+    // DOM elements
+    const sessionSelect = document.getElementById('sessionSelect');
+    const loadBtn = document.getElementById('loadBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const currentIndexEl = document.getElementById('currentIndex');
+    const totalCountEl = document.getElementById('totalCount');
+    const activityInfo = document.getElementById('activityInfo');
+    const activityText = document.getElementById('activityText');
+    const statusBox = document.getElementById('statusBox');
+    const contentFrame = document.getElementById('contentFrame');
+    const contentArea = document.getElementById('contentArea');
+    const iframeContainer = document.getElementById('iframeContainer');
+    const emptyState = document.getElementById('emptyState');
+    const activityCard = document.getElementById('activityCard');
+    const modeCardBtn = document.getElementById('modeCard');
+    const modeIframeBtn = document.getElementById('modeIframe');
+    const openInTabBtn = document.getElementById('openInTabBtn');
+    
+    // API base URL (same origin)
+    const API_BASE = window.location.origin;
+    
+    // Load sessions list
+    async function loadSessions() {
+      try {
+        const res = await fetch(`${API_BASE}/sessions`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        
+        sessionSelect.innerHTML = '<option value="">-- Select Session --</option>';
+        for (const session of data.sessions) {
+          const opt = document.createElement('option');
+          opt.value = session;
+          opt.textContent = session;
+          sessionSelect.appendChild(opt);
+        }
+      } catch (e) {
+        showStatus(`Failed to load sessions: ${e.message}`, 'error');
+      }
+    }
+    
+    // Load activities for selected session
+    async function loadActivities() {
+      const sessionId = sessionSelect.value;
+      if (!sessionId) {
+        showStatus('Please select a session first', 'info');
+        return;
+      }
+      
+      try {
+        const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/activities`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        
+        activities = data.activities || [];
+        currentIndex = -1; // Reset to "not started"
+        
+        updateUI();
+        
+        if (activities.length === 0) {
+          showStatus(`No activities found for "${sessionId}"`, 'info');
+        } else {
+          showStatus(`Loaded ${activities.length} activities. Click Next to start.`, 'success');
+          setTimeout(hideStatus, 3000);
+        }
+      } catch (e) {
+        showStatus(`Failed to load activities: ${e.message}`, 'error');
+      }
+    }
+    
+    // Navigate to activity
+    function goToActivity(index) {
+      if (index < 0 || index >= activities.length) return;
+      
+      const activity = activities[index];
+      currentIndex = index;
+      
+      if (viewMode === 'iframe') {
+        // Load the URL in iframe
+        contentFrame.src = activity.url;
+        
+        // Try to highlight after iframe loads
+        contentFrame.onload = () => {
+          tryHighlight(activity);
+        };
+      }
+      
+      updateUI();
+      showStatus(`Activity ${index + 1}/${activities.length}`, 'success');
+      setTimeout(hideStatus, 2000);
+    }
+    
+    // Open current activity in new tab
+    function openInNewTab() {
+      if (currentIndex < 0 || currentIndex >= activities.length) return;
+      
+      const activity = activities[currentIndex];
+      const url = activity.url;
+      const selectedText = activity.selected_text || '';
+      const scrollY = activity.page_state?.scroll_y || 0;
+      
+      // Create URL with hash parameters for the extension to pick up
+      // The extension can listen for this and highlight
+      const params = new URLSearchParams({
+        bnt_highlight: selectedText,
+        bnt_scroll: scrollY
+      });
+      
+      // Open in new tab
+      const newTab = window.open(url, '_blank');
+      
+      // Store highlight info in localStorage for the extension to read
+      localStorage.setItem('bnt_pending_highlight', JSON.stringify({
+        url: url,
+        text: selectedText,
+        scrollY: scrollY,
+        timestamp: Date.now()
+      }));
+      
+      showStatus('Opened in new tab. Extension will highlight if installed.', 'success');
+      setTimeout(hideStatus, 3000);
+    }
+    
+    // Try to highlight text in iframe (may fail due to cross-origin)
+    function tryHighlight(activity) {
+      try {
+        const iframeDoc = contentFrame.contentDocument || contentFrame.contentWindow.document;
+        
+        if (!iframeDoc) {
+          console.log('Cannot access iframe document (cross-origin)');
+          return;
+        }
+        
+        const selectedText = activity.selected_text;
+        const scrollY = activity.page_state?.scroll_y || 0;
+        
+        // First scroll to approximate position
+        contentFrame.contentWindow.scrollTo(0, scrollY);
+        
+        if (!selectedText || selectedText.trim().length < 3) return;
+        
+        // Try to find and highlight the text
+        const result = findAndHighlightText(iframeDoc, selectedText);
+        
+        if (result) {
+          console.log('Text highlighted successfully');
+        } else {
+          console.log('Could not find text to highlight');
+        }
+      } catch (e) {
+        // Cross-origin restriction - expected for external sites
+        console.log('Cannot access iframe (cross-origin policy):', e.message);
+      }
+    }
+    
+    // Find and highlight text in document
+    function findAndHighlightText(doc, searchText) {
+      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
+      const textNodes = [];
+      let node;
+      
+      while (node = walker.nextNode()) {
+        if (node.textContent.trim()) textNodes.push(node);
+      }
+      
+      const searchNormalized = searchText.trim();
+      
+      for (const textNode of textNodes) {
+        const nodeText = textNode.textContent;
+        const idx = nodeText.indexOf(searchNormalized);
+        
+        if (idx !== -1) {
+          try {
+            const range = doc.createRange();
+            range.setStart(textNode, idx);
+            range.setEnd(textNode, idx + searchNormalized.length);
+            
+            // Detect background color
+            const parentEl = textNode.parentElement;
+            const bgColor = doc.defaultView.getComputedStyle(parentEl).backgroundColor;
+            const rgb = bgColor.match(/\d+/g);
+            const isDark = rgb ? (parseInt(rgb[0]) * 0.299 + parseInt(rgb[1]) * 0.587 + parseInt(rgb[2]) * 0.114) < 128 : false;
+            const highlightBg = isDark ? 'rgba(0, 255, 255, 0.3)' : 'rgba(255, 255, 0, 0.4)';
+            
+            const mark = doc.createElement('mark');
+            mark.className = 'bnt-web-replay-highlight';
+            mark.style.cssText = `
+              background-color: ${highlightBg};
+              border-radius: 2px;
+              padding: 1px 0;
+              transition: background-color 0.5s, opacity 0.5s;
+            `;
+            
+            range.surroundContents(mark);
+            mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Remove highlight after 30 seconds
+            setTimeout(() => {
+              mark.style.opacity = '0';
+              setTimeout(() => {
+                if (mark.parentNode) {
+                  const parent = mark.parentNode;
+                  while (mark.firstChild) {
+                    parent.insertBefore(mark.firstChild, mark);
+                  }
+                  mark.remove();
+                  parent.normalize();
+                }
+              }, 500);
+            }, 30000);
+            
+            return true;
+          } catch (e) {
+            console.debug('Could not wrap text:', e);
+          }
+        }
+      }
+      
+      // Fallback: try partial match
+      const partialSearch = searchNormalized.substring(0, 50);
+      for (const textNode of textNodes) {
+        const nodeText = textNode.textContent;
+        const idx = nodeText.indexOf(partialSearch);
+        
+        if (idx !== -1) {
+          try {
+            textNode.parentElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Just highlight the parent element
+            const el = textNode.parentElement;
+            const bgColor = doc.defaultView.getComputedStyle(el).backgroundColor;
+            const rgb = bgColor.match(/\d+/g);
+            const isDark = rgb ? (parseInt(rgb[0]) * 0.299 + parseInt(rgb[1]) * 0.587 + parseInt(rgb[2]) * 0.114) < 128 : false;
+            const highlightBg = isDark ? 'rgba(0, 255, 255, 0.25)' : 'rgba(255, 255, 0, 0.35)';
+            
+            const origBg = el.style.backgroundColor;
+            el.style.transition = 'background-color 0.3s';
+            el.style.backgroundColor = highlightBg;
+            
+            setTimeout(() => {
+              el.style.backgroundColor = origBg;
+            }, 30000);
+            
+            return true;
+          } catch (e) {
+            console.debug('Could not highlight element:', e);
+          }
+        }
+      }
+      
+      return false;
+    }
+    
+    // Switch view mode
+    function setViewMode(mode) {
+      viewMode = mode;
+      modeCardBtn.classList.toggle('active', mode === 'card');
+      modeIframeBtn.classList.toggle('active', mode === 'iframe');
+      contentArea.style.display = mode === 'card' ? 'flex' : 'none';
+      iframeContainer.classList.toggle('visible', mode === 'iframe');
+      
+      // If switching to iframe and we have an activity, load it
+      if (mode === 'iframe' && currentIndex >= 0 && currentIndex < activities.length) {
+        const activity = activities[currentIndex];
+        contentFrame.src = activity.url;
+        contentFrame.onload = () => tryHighlight(activity);
+      }
+    }
+    
+    // Update UI state
+    function updateUI() {
+      const total = activities.length;
+      
+      // Update counter - show 0 when not started
+      currentIndexEl.textContent = currentIndex < 0 ? '0' : String(currentIndex + 1);
+      totalCountEl.textContent = String(total);
+      
+      // Update buttons
+      prevBtn.disabled = total === 0 || currentIndex <= 0;
+      nextBtn.disabled = total === 0 || currentIndex >= total - 1;
+      
+      // Update activity info in toolbar
+      if (currentIndex >= 0 && currentIndex < total) {
+        const act = activities[currentIndex];
+        activityInfo.style.display = 'block';
+        activityText.textContent = act.selected_text ? 
+          `"${act.selected_text.substring(0, 60)}${act.selected_text.length > 60 ? '...' : ''}"` :
+          '(no text)';
+      } else if (total > 0 && currentIndex < 0) {
+        // Show preview of first activity
+        const act = activities[0];
+        activityInfo.style.display = 'block';
+        activityText.textContent = `Next: "${act.selected_text?.substring(0, 40) || '(no text)'}..."`;
+      } else {
+        activityInfo.style.display = 'none';
+      }
+      
+      // Update card view
+      if (currentIndex >= 0 && currentIndex < total) {
+        const act = activities[currentIndex];
+        emptyState.style.display = 'none';
+        activityCard.style.display = 'block';
+        
+        document.getElementById('cardIndex').textContent = String(currentIndex + 1);
+        document.getElementById('cardTotal').textContent = String(total);
+        document.getElementById('cardUrl').textContent = act.url || '-';
+        document.getElementById('cardText').textContent = act.selected_text || '(no text selected)';
+        document.getElementById('cardTimestamp').textContent = act.timestamp_iso ? 
+          new Date(act.timestamp_iso).toLocaleString() : '-';
+        document.getElementById('cardScroll').textContent = 
+          `X: ${act.page_state?.scroll_x || 0}, Y: ${act.page_state?.scroll_y || 0}`;
+      } else {
+        emptyState.style.display = 'flex';
+        activityCard.style.display = 'none';
+      }
+    }
+    
+    // Show status message
+    function showStatus(message, type) {
+      statusBox.textContent = message;
+      statusBox.className = `status ${type}`;
+    }
+    
+    function hideStatus() {
+      statusBox.className = 'status';
+    }
+    
+    // Navigation
+    function goNext() {
+      const nextIndex = currentIndex < 0 ? 0 : currentIndex + 1;
+      if (nextIndex < activities.length) {
+        goToActivity(nextIndex);
+      }
+    }
+    
+    function goPrev() {
+      if (currentIndex > 0) {
+        goToActivity(currentIndex - 1);
+      }
+    }
+    
+    // Event listeners
+    loadBtn.addEventListener('click', loadActivities);
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    openInTabBtn.addEventListener('click', openInNewTab);
+    modeCardBtn.addEventListener('click', () => setViewMode('card'));
+    modeIframeBtn.addEventListener('click', () => setViewMode('iframe'));
+    
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      // Ignore if typing in input
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      
+      switch (e.key) {
+        case 'ArrowRight':
+          goNext();
+          break;
+        case 'ArrowLeft':
+          goPrev();
+          break;
+        case 'l':
+        case 'L':
+          loadActivities();
+          break;
+        case 'o':
+        case 'O':
+          openInNewTab();
+          break;
+      }
+    });
+    
+    // Initialize
+    loadSessions();
+  </script>
+</body>
+</html>

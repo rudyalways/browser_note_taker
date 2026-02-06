@@ -1,0 +1,325 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Browser Note Taker</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        margin: 12px;
+        width: 340px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      input[type="text"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+      }
+      button {
+        padding: 8px 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s;
+      }
+      button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      button:active:not(:disabled) {
+        transform: translateY(0);
+      }
+      button.primary {
+        background: #111;
+        color: #fff;
+        border-color: #111;
+      }
+      button.btn-record {
+        background: #48bb78;
+        color: #fff;
+        border-color: #48bb78;
+      }
+      button.btn-record:hover:not(:disabled) {
+        background: #38a169;
+        border-color: #38a169;
+      }
+      button.btn-pause {
+        background: #ed8936;
+        color: #fff;
+        border-color: #ed8936;
+      }
+      button.btn-pause:hover:not(:disabled) {
+        background: #dd6b20;
+        border-color: #dd6b20;
+      }
+      button.btn-resume {
+        background: #48bb78;
+        color: #fff;
+        border-color: #48bb78;
+      }
+      button.btn-resume:hover:not(:disabled) {
+        background: #38a169;
+        border-color: #38a169;
+      }
+      button.btn-stop {
+        background: #e53e3e;
+        color: #fff;
+        border-color: #e53e3e;
+      }
+      button.btn-stop:hover:not(:disabled) {
+        background: #c53030;
+        border-color: #c53030;
+      }
+      button.btn-load {
+        background: #4299e1;
+        color: #fff;
+        border-color: #4299e1;
+      }
+      button.btn-load:hover:not(:disabled) {
+        background: #3182ce;
+        border-color: #3182ce;
+      }
+      button.btn-next {
+        background: #4299e1;
+        color: #fff;
+        border-color: #4299e1;
+      }
+      button.btn-next:hover:not(:disabled) {
+        background: #3182ce;
+        border-color: #3182ce;
+      }
+      button.btn-prev {
+        background: #718096;
+        color: #fff;
+        border-color: #718096;
+      }
+      button.btn-prev:hover:not(:disabled) {
+        background: #4a5568;
+        border-color: #4a5568;
+      }
+      button.btn-secondary {
+        background: #718096;
+        color: #fff;
+        border-color: #718096;
+      }
+      button.btn-secondary:hover:not(:disabled) {
+        background: #4a5568;
+        border-color: #4a5568;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        background: #e2e8f0 !important;
+        color: #a0aec0 !important;
+        border-color: #e2e8f0 !important;
+      }
+      button.btn-disabled {
+        background: #e2e8f0 !important;
+        color: #a0aec0 !important;
+        border-color: #e2e8f0 !important;
+        opacity: 0.6;
+      }
+      button.btn-disabled:hover {
+        transform: none;
+        box-shadow: none;
+      }
+      .muted {
+        color: #666;
+        font-size: 12px;
+      }
+      .card {
+        border: 1px solid #eee;
+        border-radius: 10px;
+        padding: 10px;
+        margin-top: 10px;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .status {
+        white-space: pre-wrap;
+        font-size: 12px;
+        padding: 8px;
+        border-radius: 6px;
+        background: #f7fafc;
+        border: 1px solid #e2e8f0;
+      }
+      .status.error {
+        background: #fed7d7;
+        border-color: #fc8181;
+        color: #c53030;
+      }
+      .status.success {
+        background: #c6f6d5;
+        border-color: #68d391;
+        color: #22543d;
+      }
+      .status.info {
+        background: #bee3f8;
+        border-color: #63b3ed;
+        color: #2c5282;
+      }
+      .btn-delete {
+        background: #fff;
+        color: #e53e3e;
+        border-color: #e53e3e;
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      .btn-delete:hover:not(:disabled) {
+        background: #e53e3e;
+        color: #fff;
+      }
+      /* Confirmation Modal */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-overlay.visible {
+        display: flex;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        max-width: 300px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      }
+      .modal h3 {
+        margin: 0 0 12px 0;
+        color: #e53e3e;
+        font-size: 16px;
+      }
+      .modal p {
+        margin: 0 0 16px 0;
+        font-size: 13px;
+        color: #4a5568;
+      }
+      .modal code {
+        background: #f7fafc;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .modal-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      .modal-buttons button {
+        padding: 8px 16px;
+        font-size: 13px;
+      }
+      .btn-cancel {
+        background: #e2e8f0;
+        color: #4a5568;
+        border-color: #e2e8f0;
+      }
+      .btn-confirm-delete {
+        background: #e53e3e;
+        color: #fff;
+        border-color: #e53e3e;
+      }
+      .btn-confirm-delete:hover {
+        background: #c53030;
+        border-color: #c53030;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <input id="serverBaseUrl" type="text" placeholder="Server base URL (e.g. http://127.0.0.1:8500)" />
+    </div>
+    <div class="row" style="margin-top: 8px">
+      <input id="sessionId" type="text" placeholder="Session name (e.g. code model news)" />
+      <button id="newSessionBtn">New</button>
+    </div>
+    <div class="card" style="margin-top: 8px">
+      <div class="row">
+        <span class="muted">Sessions:</span>
+        <button id="refreshSessionsBtn">Refresh</button>
+        <button class="btn-delete" id="deleteSessionBtn" disabled title="Delete selected session">🗑 Delete</button>
+      </div>
+      <select id="sessionsList" class="muted" style="width: 100%; margin-top: 6px; padding: 6px; border-radius: 8px;">
+        <option value="">— select or type above —</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button class="btn-record" id="recordBtn">📝 Record</button>
+        <button class="btn-pause" id="pauseBtn">⏸ Pause</button>
+        <button class="btn-resume" id="resumeBtn">▶ Resume</button>
+        <button class="btn-stop" id="stopBtn">⏹ Stop</button>
+      </div>
+      <div class="muted" style="margin-top: 8px; font-size: 11px;">
+        <div>Session: <code id="currentSession">-</code></div>
+        <div>Status: <code id="currentStatus">-</code></div>
+        <div style="margin-top: 4px; color: #999;">
+          <span id="statusHint">-</span>
+        </div>
+      </div>
+      <!-- Manual text entry for PDFs -->
+      <details style="margin-top: 8px;">
+        <summary class="muted" style="cursor: pointer; font-size: 11px;">📄 Manual entry (for PDFs)</summary>
+        <div style="margin-top: 6px;">
+          <textarea id="manualText" placeholder="Paste copied text here..." style="width: 100%; height: 60px; padding: 6px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; resize: vertical;"></textarea>
+          <button id="manualRecordBtn" style="margin-top: 4px; font-size: 12px; padding: 6px 10px;">➕ Add to session</button>
+          <div class="row" style="margin-top: 6px; gap: 6px;">
+            <button id="importPdfBtn" style="font-size: 12px; padding: 6px 10px;" disabled>⬆ Import current PDF</button>
+            <span class="muted" id="importPdfStatus" style="font-size: 11px;"></span>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button class="btn-load" id="loadActivitiesBtn">📥 Load</button>
+        <button class="btn-prev" id="prevBtn" disabled>⏮</button>
+        <button class="btn-next" id="nextBtn" disabled>⏭</button>
+        <div class="muted" style="margin-left: auto">
+          <span id="activityIndex">0</span>/<span id="activityTotal">0</span>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 8px; gap: 6px;">
+        <input type="number" id="gotoInput" min="1" placeholder="#" style="width: 50px; padding: 4px 6px; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 12px; text-align: center;">
+        <button class="btn-secondary" id="gotoBtn" style="font-size: 12px; padding: 4px 8px;">Go</button>
+        <span class="muted" style="margin-left: auto; font-size: 11px;">Jump to any step</span>
+      </div>
+    </div>
+
+    <div class="card status" id="statusBox">Ready.</div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+      <div class="modal">
+        <h3>🗑 Delete Session?</h3>
+        <p>Are you sure you want to delete session <code id="deleteSessionName">-</code>?<br><br>This will permanently remove all activities in this session.</p>
+        <div class="modal-buttons">
+          <button class="btn-cancel" id="cancelDeleteBtn">Cancel</button>
+          <button class="btn-confirm-delete" id="confirmDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
+

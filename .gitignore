@@ -1,0 +1,22 @@
+# OS files
+.DS_Store
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# Session data (user-specific)
+webserver/data/sessions/
+
+# Node modules (if any)
+node_modules/
+
+# IDE
+.vscode/
+.idea/

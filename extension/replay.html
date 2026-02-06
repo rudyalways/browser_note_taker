@@ -1,0 +1,252 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Browser Note Taker - Replay</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        padding: 16px;
+        width: 400px;
+        background: #fff;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1a202c;
+      }
+      .close-btn {
+        background: #e2e8f0;
+        border: none;
+        border-radius: 6px;
+        width: 28px;
+        height: 28px;
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .close-btn:hover {
+        background: #cbd5e0;
+      }
+      .pin-btn {
+        background: #48bb78;
+        border: none;
+        border-radius: 6px;
+        width: 28px;
+        height: 28px;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+      .pin-btn:hover {
+        transform: scale(1.1);
+      }
+      .pin-btn.unpinned {
+        background: #e2e8f0;
+        opacity: 0.7;
+      }
+      .session-info {
+        background: #f7fafc;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+      .session-info code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: #edf2f7;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 500;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+      }
+      button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-load {
+        background: #4299e1;
+        color: #fff;
+      }
+      .btn-load:hover:not(:disabled) {
+        background: #3182ce;
+      }
+      .btn-prev {
+        background: #718096;
+        color: #fff;
+      }
+      .btn-prev:hover:not(:disabled) {
+        background: #4a5568;
+      }
+      .btn-next {
+        background: #48bb78;
+        color: #fff;
+      }
+      .btn-next:hover:not(:disabled) {
+        background: #38a169;
+      }
+      .counter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .goto-input {
+        width: 50px;
+        padding: 4px 8px;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        font-size: 14px;
+        text-align: center;
+      }
+      .goto-input:focus {
+        outline: none;
+        border-color: #4299e1;
+      }
+      .btn-goto {
+        padding: 4px 8px;
+        font-size: 12px;
+        background: #718096;
+        color: #fff;
+      }
+      .btn-goto:hover:not(:disabled) {
+        background: #4a5568;
+      }
+      .activity-preview {
+        background: #f7fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+        font-size: 13px;
+      }
+      .activity-preview strong {
+        color: #2d3748;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .activity-preview .url {
+        color: #4299e1;
+        word-break: break-all;
+        margin-bottom: 4px;
+      }
+      .activity-preview .text {
+        color: #4a5568;
+        font-style: italic;
+      }
+      .activity-preview .note {
+        margin-top: 8px;
+        padding: 8px 10px;
+        background: #fffbeb;
+        border-left: 3px solid #f59e0b;
+        border-radius: 4px;
+        color: #92400e;
+        font-size: 13px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .activity-preview .note-label {
+        font-weight: 600;
+        font-size: 11px;
+        color: #b45309;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+      }
+      .status {
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      .status.success {
+        background: #c6f6d5;
+        color: #22543d;
+      }
+      .status.error {
+        background: #fed7d7;
+        color: #c53030;
+      }
+      .status.info {
+        background: #bee3f8;
+        color: #2c5282;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>📼 Replay Session</h1>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <button class="pin-btn" id="pinBtn" title="Keep window on top">📌</button>
+        <button class="close-btn" id="closeBtn">×</button>
+      </div>
+    </div>
+    
+    <div class="session-info">
+      Session: <code id="sessionName">-</code>
+    </div>
+    
+    <div class="controls">
+      <button class="btn-load" id="loadBtn">📥 Load</button>
+      <button class="btn-prev" id="prevBtn" disabled>⏮ Prev</button>
+      <button class="btn-next" id="nextBtn" disabled>⏭ Next</button>
+    </div>
+    
+    <div class="counter">
+      <span id="currentIndex">0</span> / <span id="totalCount">0</span>
+      <input type="number" class="goto-input" id="gotoInput" min="1" placeholder="#" title="Go to step">
+      <button class="btn-goto" id="gotoBtn">Go</button>
+    </div>
+    
+    <div class="activity-preview" id="previewBox" style="display: none;">
+      <strong id="previewLabel">Next Activity:</strong>
+      <div class="url" id="previewUrl">-</div>
+      <div class="text" id="previewText">-</div>
+      <div class="note" id="previewNote" style="display: none;">
+        <div class="note-label">Note</div>
+        <div id="previewNoteText"></div>
+      </div>
+    </div>
+    
+    <div class="status" id="statusBox" style="display: none;"></div>
+    
+    <script src="replay.js"></script>
+  </body>
+</html>

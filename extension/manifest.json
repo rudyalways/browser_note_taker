@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Browser Note Taker",
+  "version": "0.1.0",
+  "description": "Record browsing activity (selection + scroll) into sessions and replay later.",
+  "action": {
+    "default_title": "Browser Note Taker",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["storage", "tabs", "scripting", "activeTab", "windows"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://*/*",
+    "http://*/*",
+    "file:///*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>", "file:///*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_idle"
+    }
+  ]
+}
+
